@@ -143,7 +143,12 @@ function sheetDef(id) { return S.library.sheets.find(s => s.id === id) || S.libr
 function fastener(id) { return S.library.fasteners.find(f => f.id === id); }
 
 function migrateDesign(d) {
-  if (!d.type) d.type = 'shelf';
+  // Missing or unknown type (older saves, other app versions): infer it from the design's shape,
+  // otherwise every render crashes on TYPES[d.type].
+  if (d.type !== 'shelf' && d.type !== 'bench') {
+    const benchLike = Array.isArray(d.pairs) || Array.isArray(d.levels) || /bench/i.test(String(d.type || ''));
+    d.type = benchLike ? 'bench' : 'shelf';
+  }
   if (!d.id) d.id = uid('prj');
   const def = d.type === 'bench' ? defaultBenchDesign() : defaultShelfDesign();
   for (const k of Object.keys(def)) if (d[k] === undefined) d[k] = clone(def[k]);
